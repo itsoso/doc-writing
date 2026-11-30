@@ -69,7 +69,61 @@ python3 "<loaded publishing-kstack-articles Skill directory>/scripts/validate_in
   --json
 ```
 
-The structure contract captures heading order, the canonical link set/targets, and image count/order keys without hardcoding a particular title, track count, or track name in the reusable Skill. It is bound to the canonical source SHA-256, plugin version, structure-validator SHA-256, and Docs-style-validator SHA-256. A changed source or validator makes the contract stale.
+The structure contract captures heading order, the canonical link set/targets, and image count/order keys without hardcoding a particular title, track count, or track name in the reusable Skill. For an article index, `capture` also records every `## 最近更新` entry in the contract's `recent_updates` field, so the release-local contract carries the `recent_updates` expectations for each newly indexed article: URL, main title, owning OKR mainline, independent date, and progress summary. The article must appear both under its mainline and in `## 最近更新`; 仅更新主线不算同步完成. It is bound to the canonical source SHA-256, plugin version, structure-validator SHA-256, and Docs-style-validator SHA-256. A changed source or validator makes the contract stale.
+
+`--remote-format auto` recognizes a raw `word +fetch` readback, which is an HTML masthead followed by Markdown blocks, and reads both parts. `compare` also applies the recent-update form check below to the local source and to the remote, so a contract captured from a malformed section cannot make a malformed remote pass.
+
+## Recent-update entry form
+
+`## 最近更新` holds one block form: a single-level unordered list, newest first, one item per article:
+
+```text
+主线 NN｜[主标题](文章 URL) — YYYY.MM.DD · 一句话进展
+```
+
+Add the new article as the first item of the existing list. Take the heading block's `id` and the first existing item's attributes from the fetched JsonML preimage; do not hardcode them:
+
+```json
+[
+  {
+    "op": "insert",
+    "anchor": "<id of the 最近更新 heading block>",
+    "content": [
+      [
+        "p",
+        {"lh": 1.45, "list": "<the `list` object copied from the current first item>"},
+        ["text", "<attributes copied from that item's prefix leaf>", "主线 NN｜"],
+        ["text", "<attributes copied from that item's link leaf, with link.url replaced>", "<主标题>"],
+        ["text", "<attributes copied from that item's tail leaf>", " — YYYY.MM.DD · <一句话进展>"]
+      ]
+    ]
+  }
+]
+```
+
+A standalone title paragraph followed by a note paragraph is not an entry form, however many earlier entries were written that way. When the fetched section already mixes forms, convert every entry to the list form in the same authorized update, keeping each article's link, mainline, date, and summary, and delete the paragraphs they replace; otherwise stop at `article_docs_verified_index_blocked`.
+
+The section keeps at most 8 items; older articles stay under their mainline only. Under each `NN｜` mainline heading an article entry is likewise one list item, `[主标题](文章 URL) — YYYY.MM.DD · 一句话说明`, and is checked with `validate_index_structure.py mainline-entries`.
+
+Generate the ops with `scripts/sync_article_index.py plan` and confirm the result with `sync_article_index.py verify` rather than writing them by hand; the JSON above shows what the script emits. One `update-jsonml` request accepts at most 50 ops, so split a larger change and chain the returned versions as `--base-version`; inside a request, put inserts before replaces because a replaced block can no longer be used as an anchor.
+
+Identify the maintained index by the `docId` in the previous private receipt, confirmed against the freshly resolved drive listing and the presence of the previously indexed article. Several documents may share the index's title; a title match alone is not identity.
+
+After creating an article, also run `scripts/check_docs_emphasis.py check` on its fetched JsonML and repair lost bold with `repair-ops` before claiming `docs_verified`.
+
+Check the expected Markdown before the write and the fresh readback after it:
+
+```bash
+python3 "<loaded publishing-kstack-articles Skill directory>/scripts/validate_index_structure.py" recent-updates \
+  --source '<absolute expected Markdown or fresh remote readback>' \
+  --expect-url '<article URL>' \
+  --expect-title '<main title>' \
+  --expect-mainline '<NN>' \
+  --expect-date '<YYYY.MM.DD>' \
+  --json
+```
+
+The report names finding codes and block positions only; it never quotes titles, link targets, or summaries, so it may be kept in a redacted projection. Any finding blocks `docs_verified`.
 
 ```bash
 kcli docs-cli word +create \
@@ -126,7 +180,7 @@ The style ops may change only alignment, line-height, role size/color, and neces
 
 Creation or update success is provisional. Use the actual `docId` with the `docs-shared` capture wrapper and `word +fetch --format raw`. Compare the returned title/body/links with the final Markdown. For image-bearing articles, also run `word +export-md --unzip` and confirm the actual `data.image_count` equals the source expectation.
 
-For a maintained index or hub, run the same structural comparison against the freshly fetched Markdown/HTML readback or the Markdown path returned by `word +export-md`:
+For a maintained index or hub, run the same structural comparison against the freshly fetched Markdown/HTML readback or the Markdown path returned by `word +export-md`. The fresh 远端回读 must prove both the owning-mainline placement and the `## 最近更新` placement for every newly indexed article, while preserving all pre-existing links:
 
 ```bash
 python3 "<loaded publishing-kstack-articles Skill directory>/scripts/validate_index_structure.py" compare \
@@ -138,7 +192,7 @@ python3 "<loaded publishing-kstack-articles Skill directory>/scripts/validate_in
   --json
 ```
 
-Any changed heading order, canonical link set/target, image count/order key, source hash, plugin version, or validator hash is a publication block. This deterministic comparison supplements the normal title/body/link readback; it does not prove that the remote call happened on its own.
+Any changed heading order, canonical link set/target, image count/order key, recent-update entry, source hash, plugin version, or validator hash is a publication block, and so is any `recent_updates_*` form finding on either side. This deterministic comparison supplements the normal title/body/link readback; it does not prove that the remote call happened on its own.
 
 Do not create another document merely because readback failed. Report the created URL and the verification block so the user can decide whether to retry verification or create a replacement.
 

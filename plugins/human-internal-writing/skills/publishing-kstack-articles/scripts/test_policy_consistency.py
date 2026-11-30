@@ -90,6 +90,17 @@ class PolicyConsistencyTests(unittest.TestCase):
         for decoration in ("decorative card", "banner", "ornamental image"):
             self.assertIn(decoration, skill)
 
+    def test_figures_require_article_specific_topic_fit_or_justified_reuse(self) -> None:
+        skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        for phrase in (
+            "do not reuse a historical or generic framework figure by default",
+            "imagegen",
+            "reuse_status",
+            "reuse_reason",
+            "topic_fit_check",
+        ):
+            self.assertIn(phrase, skill)
+
     def test_maintained_index_docs_verified_requires_structural_remote_parity(self) -> None:
         skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8").lower()
         release_contract = (SKILL_DIR / "references/release-contract.md").read_text(encoding="utf-8").lower()
@@ -159,7 +170,7 @@ class PolicyConsistencyTests(unittest.TestCase):
 
     def test_plugin_manifest_declares_index_hub_and_reproducible_evidence(self) -> None:
         manifest = json.loads((PLUGIN_DIR / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual("0.6.0", manifest["version"])
+        self.assertEqual("0.6.1", manifest["version"])
         interface = manifest["interface"]
         searchable = " ".join(
             [

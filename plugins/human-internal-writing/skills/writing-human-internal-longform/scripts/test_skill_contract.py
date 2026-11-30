@@ -48,8 +48,8 @@ class LongformSkillContractTests(unittest.TestCase):
         )
         cls.fast_workflow_text = FAST_WORKFLOW.read_text(encoding="utf-8")
 
-    def test_plugin_version_is_0_6_0(self) -> None:
-        self.assertEqual("0.6.0", self.plugin["version"])
+    def test_plugin_version_is_0_6_1(self) -> None:
+        self.assertEqual("0.6.1", self.plugin["version"])
 
     def test_collaborative_evidence_contract_is_exposed(self) -> None:
         workflow = SKILL_DIR / "references" / "collaborative-evidence-workflow.md"
@@ -159,6 +159,24 @@ class LongformSkillContractTests(unittest.TestCase):
         self.assertIn("> Subtitle", self.skill_text)
         self.assertIn("The H1 must not contain the subtitle, date, or `｜`", self.skill_text)
         self.assertIn("three separate visual lines", self.skill_text)
+
+    def test_new_articles_avoid_redundant_question_label(self) -> None:
+        self.assertIn("回答的问题", self.skill_text)
+        self.assertRegex(
+            self.skill_text,
+            r"(?:不得新增|不要新增|do not add).{0,120}回答的问题",
+        )
+        self.assertRegex(self.skill_text, r"已有历史内容|existing historical content")
+
+    def test_article_figures_require_topic_fit_or_justified_reuse(self) -> None:
+        for phrase in (
+            "do not default to a historical or generic framework figure",
+            "imagegen",
+            "reuse_status",
+            "reuse_reason",
+            "topic_fit_check",
+        ):
+            self.assertIn(phrase, self.skill_text)
 
 
 if __name__ == "__main__":
