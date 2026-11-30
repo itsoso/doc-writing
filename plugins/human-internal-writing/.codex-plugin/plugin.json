@@ -1,6 +1,6 @@
 {
   "name": "human-internal-writing",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Route evidence-led writing through reusable editorial, enterprise-source, image, and verified Docs workflows, with a fail-closed public GitHub boundary.",
   "author": {
     "name": "KStack Team"

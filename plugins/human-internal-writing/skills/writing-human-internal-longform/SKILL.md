@@ -19,6 +19,10 @@ Treat “less AI-like” as an editorial-quality request. Never claim to evade A
 - Ask only when a missing answer would materially change the article. Otherwise state the assumption and continue.
 - Keep confidential source material in the authorized workspace. Do not copy internal source content into reusable examples.
 
+For new articles, revisions, and index entries, do not add `回答的问题｜` as a fixed paragraph or section label. It usually repeats the judgment already conveyed by the opening and adds template noise rather than information; state the question directly in the title, subtitle, or prose. Preserve the label in existing historical content unless the user explicitly asks to rewrite it.
+
+For a new article or a materially changed article theme, do not default to a historical or generic framework figure. Treat a user-provided image as a complaint or reference unless the user explicitly asks for reuse. If the same figure could be pasted into two unrelated articles without changing its meaning, it is too generic: generate a topic-specific replacement with `imagegen`. Reuse requires explicit user instruction or an editorial note explaining why it expresses this article's central judgment more accurately; record `reuse_status`, `reuse_reason`, `topic_fit_check`, and the shortest article-specific narrative spine in `image-manifest.json`.
+
 ## Do not use the full workflow
 
 Do not activate the seven-stage pass for a one-line rewrite, literal translation, simple summary with no authorial reconstruction, metadata correction, or formatting-only repair. Handle the bounded request directly, preserving facts and scope. If the work is only DOCX/Docs packaging or visual repair, route to `publishing-kstack-articles`; load this Skill only when prose, claims, structure, or author voice also changes.
